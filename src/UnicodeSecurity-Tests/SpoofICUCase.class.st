@@ -164,7 +164,7 @@ SpoofICUCase >> isLevel: icu likeLevel: ours of: aString [
 	(icu = 'highlyRestrictive' and: [ ours = 'singleScript' ]) ifTrue: [
 		^ (characters resolvedScriptsOf: aString) codes asArray = #( Hntl ) ].
 	icu = 'unrestricted' ifTrue: [ ^ self isAllowedInAnotherForm: aString ].
-	^ false
+	^ icu = 'moderatelyRestrictive' and: [ ours = 'minimallyRestrictive' and: [ self mixesLatinWithUnusualScript: aString ] ]
 ]
 
 { #category : 'testing' }
@@ -182,6 +182,16 @@ SpoofICUCase >> kindBy: aSkeletonBuilder [
 	^ (SpoofComparison of: self first with: self second builder: aSkeletonBuilder) kind
 		  ifNil: [ '' ]
 		  ifNotNil: [ :kind | kind asString ]
+]
+
+{ #category : 'testing' }
+SpoofICUCase >> mixesLatinWithUnusualScript: aString [
+	"Section 5.2 of UTS #39 asks for Latin and one other Recommended script in the level Moderately Restrictive. ICU takes any other script than Cyrillic, Greek and Cherokee. Such a name has digits that several scripts use, and a script that is not Recommended is the only one that has them all."
+
+	| scripts |
+	scripts := characters resolvedScriptsOf:
+		           (aString reject: [ :each | (characters augmentedScriptsOf: each asInteger) includes: #Latn ]).
+	^ (scripts isEmpty or: [ scripts intersects: SpoofScripts recommended ]) not
 ]
 
 { #category : 'private' }

@@ -44,6 +44,16 @@ SpoofFilesReport >> folderPath: aString [
 	sources := problems := nil
 ]
 
+{ #category : 'private' }
+SpoofFilesReport >> giveVariables [
+	"The variables of a class can be in another file than its methods."
+
+	| variables |
+	variables := SpoofVariables new.
+	sources do: [ :each | each isDefinition ifTrue: [ variables addDefinition: each ] ].
+	sources do: [ :each | each isComment ifFalse: [ each variables: [ variables ofCode: each ] ] ]
+]
+
 { #category : 'testing' }
 SpoofFilesReport >> isExcluded: aFileReference [
 
@@ -86,7 +96,9 @@ SpoofFilesReport >> sources [
 
 	^ sources ifNil: [
 			  unreadFiles := OrderedCollection new.
-			  sources := self files flatCollect: [ :each | self sourcesOf: each ] ]
+			  sources := self files flatCollect: [ :each | self sourcesOf: each ].
+			  self giveVariables.
+			  sources ]
 ]
 
 { #category : 'enumerating' }

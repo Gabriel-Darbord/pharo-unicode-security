@@ -4,7 +4,7 @@ I am a part of Pharo code that can deceive a reader: a name, a sign, a comment o
 My `kind` is one of these:
 
 - `#name`: a variable, a class, a message, or one keyword of a message without its colon;
-- `#number`: a number, or another word that begins with a digit;
+- `#number`: a number, up to the place where Pharo ends it. A name can follow without a space, as in `3factorial`;
 - `#sign`: another character of the syntax, such as a parenthesis;
 - `#comment` and `#string`: the text between the quotes, on all its lines;
 - `#character`: the character after a dollar sign.

@@ -53,15 +53,17 @@ kind are compared, and for both names the restriction level and the number of
 systems of digits.
 
 Each difference was explained, and the test accepts only these causes. The numbers
-are those of the seed 39:
+are those of the seed 39. The seeds 1, 2, 3 and 4242 give no other cause:
 
 | Answers that differ | Cause |
 |--:|---|
 | 975 levels, 330 kinds | ICU4J 79.1 does not have the script `Hntl`, Han with Latin, which UTS #39 has since 18.0.0. A name with Latin and Han is Highly Restrictive for ICU, and Single Script here. |
 | 32 levels | ICU looks at each character as it is. Section 3.1 allows a character also when its other form is allowed. |
+| None here, one level with the seed 4242 | Latin with digits that only a script which is not Recommended has together, such as U+09E6 and U+1040. ICU says Moderately Restrictive. Section 5.2 asks for a Recommended script there, so the name is Minimally Restrictive here. |
 | 48 skeletons | The same characters in another order. A mark follows an invisible character, or the name has a control character that the bidirectional algorithm takes out. The standard leaves the place open. |
 
-To repeat it, with other pairs if you want:
+To repeat it, with another seed in the place of 39 if you want. A pair that has a new
+cause makes the test fail, and the test shows it:
 
 ```sh
 curl -fLO https://repo1.maven.org/maven2/com/ibm/icu/icu4j/79.1/icu4j-79.1.jar

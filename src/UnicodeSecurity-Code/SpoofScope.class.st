@@ -103,6 +103,21 @@ SpoofScope >> initialize [
 	self reservedWords do: [ :each | self addName: each ]
 ]
 
+{ #category : 'testing' }
+SpoofScope >> isAsciiSkeleton: aString [
+
+	^ aString allSatisfy: [ :each | self asciiPrototypes includes: each ]
+]
+
+{ #category : 'testing' }
+SpoofScope >> looksAscii: aString [
+	"Answer whether a string in ASCII can look the same."
+
+	| skeleton |
+	skeleton := builder skeletonOf: aString.
+	^ skeleton isNotEmpty and: [ self isAsciiSkeleton: skeleton ]
+]
+
 { #category : 'accessing' }
 SpoofScope >> nameLike: aString [
 	"Answer another name that looks the same, or nil. A name in ASCII comes first."
@@ -120,7 +135,7 @@ SpoofScope >> nameLike: aString [
 SpoofScope >> nameOfImageWithSkeleton: skeleton except: aString [
 	"There are many names in an image, and only a few names in the code that are not ASCII. So no table is made. Most words of another alphabet have a letter that looks like none of ASCII, and need no search. For the others, the first character of the skeleton is enough to leave out most names."
 
-	(skeleton allSatisfy: [ :each | self asciiPrototypes includes: each ]) ifFalse: [ ^ nil ].
+	(self isAsciiSkeleton: skeleton) ifFalse: [ ^ nil ].
 	self imageNamesDo: [ :each |
 			((characters prototypeOf: each first asInteger) first = skeleton first and: [
 				 each ~= aString and: [ (builder skeletonOf: each) = skeleton ] ]) ifTrue: [ ^ each ] ].

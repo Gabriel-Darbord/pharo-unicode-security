@@ -53,8 +53,11 @@ source code should tell. Both leave some choices open. This page says what is ch
 - **Pure ASCII** (5.1.1). The standard allows to leave such pairs out by default.
   It is so here, and `SpoofAsciiNameCheck` finds them.
 - **The scope** (5.1.1). A name is compared with the names in the same code, the
-  words of the syntax, and the classes, globals and messages of the image. A report
-  adds the names of all its code. The standard calls this a diagnostic of type II.
+  words of the syntax, the variables of the class and its superclasses, and the
+  classes, globals and messages of the image. A report adds the names of all its code.
+  The standard calls this a diagnostic of type II.
+- **Numbers.** Pharo reads a number and a name after it without a space as two parts.
+  The name is told when it looks like ASCII, because the two then look like one word.
 - **Words that mix scripts** (5.1.2). A name is cut at changes of case, digits,
   underscores and colons. A word is told when it mixes scripts and another word in
   fewer scripts looks the same. A restricted character alone mixes nothing: the

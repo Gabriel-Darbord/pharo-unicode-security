@@ -109,12 +109,35 @@ SpoofRuleTest >> testLiteralRule [
 ]
 
 { #category : 'tests' }
+SpoofRuleTest >> testNameLikeAVariableOfTheClass [
+	"The variable zqxpoca has no accessor, so no message of the image has its name. The subclass is in another package."
+
+	| parent child critiques report |
+	parent := factory silentlyNewClass.
+	parent addInstVarNamed: 'zqxpoca'.
+	child := factory silentlyMake: [ :builder | builder superclass: parent ].
+	factory
+		silentlyCompile: (self source: 'steal
+	| zqx{0440}{043E}{0441}{0430} |
+	zqx{0440}{043E}{0441}{0430} := 3.
+	^ zqx{0440}{043E}{0441}{0430}')
+		in: child.
+	critiques := OrderedCollection new.
+	SpoofNameRule new check: child >> #steal forCritiquesDo: [ :each | critiques add: each tinyHint asString ].
+	self assert: (critiques anySatisfy: [ :each | each endsWith: 'looks like the name zqxpoca' ]).
+	report := SpoofReport onPackage: child package name.
+	self assert: (report problems anySatisfy: [ :each | each reason = 'looks like the name zqxpoca' ])
+]
+
+{ #category : 'tests' }
 SpoofRuleTest >> testNameRule [
 	"A name is told once in a method."
 
-	self assert: 'bar
+	self
+		assert: 'bar
 	| s{0435}lf |
-	s{0435}lf := 1' critiques: { ('SpoofNameRule' -> 's{U+0435}lf') }
+	s{0435}lf := 1'
+		critiques: { ('SpoofNameRule' -> 's{U+0435}lf') }
 ]
 
 { #category : 'tests' }

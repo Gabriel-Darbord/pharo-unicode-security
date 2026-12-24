@@ -1,5 +1,5 @@
 "
-I find the characters that a name should not have: section 5.1.3 of UTS #55. I use the profile `SpoofProfile sourceCode`, and I tell also of digits of two systems and of marks that hide, which are in sections 5.3 and 5.4 of UTS #39.
+I find the characters that a name or a number should not have: section 5.1.3 of UTS #55. I use the profile `SpoofProfile sourceCode`, and I tell also of digits of two systems and of marks that hide, which are in sections 5.3 and 5.4 of UTS #39.
 
 UTS #55 asks that one can turn this check off alone: `SpoofCode>>without:` does it.
 "
@@ -34,8 +34,9 @@ SpoofProfileCheck >> nameOf: aPart [
 
 { #category : 'checking' }
 SpoofProfileCheck >> problemsIn: aCode [
+	"Pharo takes the digits of all scripts in a number that starts with a digit in ASCII."
 
-	^ aCode names flatCollect: [ :part |
+	^ aCode namesAndNumbers flatCollect: [ :part |
 			  part isAscii
 				  ifTrue: [ #(  ) ]
 				  ifFalse: [

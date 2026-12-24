@@ -120,6 +120,25 @@ SpoofReportTest >> testNamesOfTwoFilesThatLookAlike [
 ]
 
 { #category : 'tests' }
+SpoofReportTest >> testNumberWithALetterOfAnotherAlphabet [
+
+	self
+		file: 'Foo/Integer.extension.st' contents: 'Extension { #name : ''Integer'' }
+
+{ #category : ''*Foo'' }
+Integer >> {0435}5 [
+	^ self * 7
+]';
+		file: 'Foo/Foo.class.st' contents: 'Foo >> bar [
+	^ 1{0435}5
+]'.
+	self
+		assert: (self linesOf: self report)
+		equals: #( 'src/Foo/Foo.class.st:2: {U+0435}5: looks like a part of the number 1, and is a name after it (lookAlikeNumber)'
+			   '1 problem in 4 sources.' )
+]
+
+{ #category : 'tests' }
 SpoofReportTest >> testOneFile [
 
 	self
@@ -175,4 +194,64 @@ SpoofReportTest >> testPlaceInTheImage [
 		report := SpoofReport onPackage: class package name.
 		self assert: ((self linesOf: report) first beginsWith: class name , '>>#bar line 2: p{U+0430}ypal: ') ] ensure: [
 		factory cleanUp ]
+]
+
+{ #category : 'tests' }
+SpoofReportTest >> testVariableOfASuperclassInTheImage [
+	"The variable of Point is not in the files."
+
+	self file: 'Foo/Foo.class.st' contents: 'Class {
+	#name : ''Foo'',
+	#superclass : ''SpoofScope'',
+	#package : ''Foo''
+}
+
+{ #category : ''accessing'' }
+Foo >> bar [
+	| {0430}sciiPrototypes |
+	^ {0430}sciiPrototypes
+]'.
+	self
+		assert: (self linesOf: self report) first
+		equals: 'src/Foo/Foo.class.st:9: {U+0430}sciiPrototypes: looks like the name asciiPrototypes (lookAlikeName)'
+]
+
+{ #category : 'tests' }
+SpoofReportTest >> testVariableOfAnotherAlphabetInAnotherFile [
+	"The method is in ASCII, and the variable of the superclass is not."
+
+	self
+		file: 'Foo/Foo.class.st' contents: ('Class {
+	#name : ''Foo'',
+	#superclass : ''Object'',
+	#instVars : [
+		''@''
+	],
+	#package : ''Foo''
+}' copyReplaceAll: '@' with: (self source: '{0441}{043E}{0440}{0435}'));
+		file: 'Foo/Bar.class.st' contents: 'Class {
+	#name : ''Bar'',
+	#superclass : ''Foo'',
+	#package : ''Foo''
+}
+
+{ #category : ''accessing'' }
+Bar >> bar [
+	| cope |
+	^ cope
+]';
+		file: 'Foo/Baz.class.st' contents: 'Class {
+	#name : ''Baz'',
+	#superclass : ''Object'',
+	#package : ''Foo''
+}
+
+{ #category : ''accessing'' }
+Baz >> bar [
+	| cope |
+	^ cope
+]'.
+	self
+		assert: ((self linesOf: self report) select: [ :each | each beginsWith: 'src/Foo/Ba' ])
+		equals: #( 'src/Foo/Bar.class.st:9: cope: looks like the name {U+0441}{U+043E}{U+0440}{U+0435} (lookAlikeName)' )
 ]

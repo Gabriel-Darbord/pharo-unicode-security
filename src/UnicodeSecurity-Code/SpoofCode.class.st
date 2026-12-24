@@ -8,7 +8,7 @@ code problems size. ""1""
 code problems first description. ""'line 1: U+0456: looks like the name i'""
 ```
 
-`on:` takes a method or an expression, which needs not compile. `onMethod:` and `onCommentOf:` take code of the image, `onDefinition:` the definition of a class.
+`on:` takes a method or an expression, which needs not compile. `onMethod:` and `onCommentOf:` take code of the image, `onDefinition:` the definition of a class. These know the variables of the class; for another source, `variables:` takes them.
 
 Each kind of problem has a class, a subclass of `SpoofCodeCheck`. `without:` turns one off and `with:` turns one on:
 
@@ -29,7 +29,8 @@ Class {
 		'type',
 		'checks',
 		'scope',
-		'parts'
+		'parts',
+		'variables'
 	],
 	#category : 'UnicodeSecurity-Code-Model',
 	#package : 'UnicodeSecurity-Code',
@@ -58,14 +59,17 @@ SpoofCode class >> onCommentOf: aClass [
 
 { #category : 'instance creation' }
 SpoofCode class >> onDefinition: aClass [
+	"The definition does not write the variables that the class gets from its superclass."
 
-	^ self new setSource: aClass definitionString asString origin: aClass type: #definition
+	^ (self new setSource: aClass definitionString asString origin: aClass type: #definition) variables: [
+		  (SpoofVariables ofBehavior: aClass) , (SpoofVariables ofBehavior: aClass classSide) ]
 ]
 
 { #category : 'instance creation' }
 SpoofCode class >> onMethod: aCompiledMethod [
 
-	^ self new setSource: aCompiledMethod sourceCode asString origin: aCompiledMethod type: #code
+	^ (self new setSource: aCompiledMethod sourceCode asString origin: aCompiledMethod type: #code) variables: [
+		  SpoofVariables ofBehavior: aCompiledMethod methodClass ]
 ]
 
 { #category : 'accessing' }
@@ -93,7 +97,7 @@ SpoofCode >> collectParts [
 					  last := (self isQuote: (atoms at: index))
 						          ifTrue: [ self lastAtomOfText: index in: atoms ]
 						          ifFalse: [ self lastAtomOfName: index in: atoms ].
-					  stream nextPut: (self partFrom: (atoms at: index) to: (atoms at: last)).
+					  stream nextPutAll: (self partsFrom: (atoms at: index) to: (atoms at: last)).
 					  index := last + 1 ] ]
 ]
 
@@ -112,12 +116,23 @@ SpoofCode >> declaredNames [
 	^ self messageNames
 ]
 
+{ #category : 'private' }
+SpoofCode >> endOfNumberFrom: start to: stop [
+	"Ask the parser of Pharo, which knows the radix, the exponent, and the digits of all scripts. When the number is wrong, it stops at the wrong character."
+
+	| stream |
+	stream := (source copyFrom: start to: stop) readStream.
+	NumberParser parse: stream onError: [ :message |  ].
+	^ start - 1 + (stream position max: 1)
+]
+
 { #category : 'initialization' }
 SpoofCode >> initialize [
 
 	super initialize.
 	checks := SpoofCodeCheck default.
-	scope := SpoofScope reservedWords
+	scope := SpoofScope reservedWords.
+	variables := #(  )
 ]
 
 { #category : 'testing' }
@@ -166,11 +181,14 @@ SpoofCode >> isQuote: anAtom [
 
 { #category : 'private' }
 SpoofCode >> kindOfNameFrom: start to: stop [
-	"Invisible characters alone are no name."
+	"Invisible characters alone are no name. In a definition, a word can start with a digit."
 
-	((source at: start) between: $0 and: $9) ifTrue: [ ^ #number ].
-	start to: stop do: [ :index | (SpoofCharacters current isIgnorable: (source at: index) asInteger) ifFalse: [ ^ #name ] ].
-	^ #sign
+	| word |
+	word := source copyFrom: start to: stop.
+	(word first isDigit and: [ word isAsciiString ]) ifTrue: [ ^ #number ].
+	^ (word allSatisfy: [ :each | SpoofCharacters current isIgnorable: each asInteger ])
+		  ifTrue: [ #sign ]
+		  ifFalse: [ #name ]
 ]
 
 { #category : 'private' }
@@ -219,24 +237,23 @@ SpoofCode >> messageNames [
 					  stream nextPut: part string ] ]
 ]
 
-{ #category : 'private' }
-SpoofCode >> nameFrom: start to: stop [
-
-	| end |
-	end := (stop > start and: [ (source at: stop) = $: ])
-		       ifTrue: [ stop - 1 ]
-		       ifFalse: [ stop ].
-	^ SpoofCodePart
-		  kind: (self kindOfNameFrom: start to: end)
-		  in: source
-		  from: start
-		  to: end
-]
-
 { #category : 'accessing' }
 SpoofCode >> names [
 
 	^ self parts select: [ :each | each kind == #name ]
+]
+
+{ #category : 'accessing' }
+SpoofCode >> namesAndNumbers [
+
+	^ self parts select: [ :each | #( name number ) includes: each kind ]
+]
+
+{ #category : 'accessing' }
+SpoofCode >> numberBefore: aPart [
+	"Answer the number that a name follows without a space, or nil."
+
+	^ self parts detect: [ :each | each kind == #number and: [ each stop + 1 = aPart start ] ] ifNone: [ nil ]
 ]
 
 { #category : 'accessing' }
@@ -246,31 +263,21 @@ SpoofCode >> origin [
 	^ origin
 ]
 
+{ #category : 'private' }
+SpoofCode >> part: aSymbol from: start to: stop [
+
+	^ SpoofCodePart
+		  kind: aSymbol
+		  in: source
+		  from: start
+		  to: stop
+]
+
 { #category : 'accessing' }
 SpoofCode >> partAt: index [
 	"Answer the part that has this place, or nil."
 
 	^ self parts detect: [ :each | index between: each start and: each stop ] ifNone: [ nil ]
-]
-
-{ #category : 'private' }
-SpoofCode >> partFrom: first to: last [
-
-	(self isQuote: first) ifTrue: [ ^ self textFrom: first to: last ].
-	(self isPieceOfName: first) ifTrue: [ ^ self nameFrom: first start to: last stop ].
-	^ first stop > first start
-		  ifTrue: [
-				  SpoofCodePart
-					  kind: #character
-					  in: source
-					  from: first start + 1
-					  to: first stop ]
-		  ifFalse: [
-				  SpoofCodePart
-					  kind: #sign
-					  in: source
-					  from: first start
-					  to: first stop ]
 ]
 
 { #category : 'accessing' }
@@ -288,6 +295,33 @@ SpoofCode >> parts [
 ]
 
 { #category : 'private' }
+SpoofCode >> partsFrom: first to: last [
+
+	(self isQuote: first) ifTrue: [ ^ { (self textFrom: first to: last) } ].
+	(self isPieceOfName: first) ifTrue: [ ^ self partsOfWordFrom: first start to: last stop ].
+	^ { (first stop > first start
+		   ifTrue: [ self part: #character from: first start + 1 to: first stop ]
+		   ifFalse: [ self part: #sign from: first start to: first stop ]) }
+]
+
+{ #category : 'private' }
+SpoofCode >> partsOfWordFrom: start to: stop [
+	"A number ends where Pharo ends it. What follows without a space is a name: 3factorial is a message to 3. A definition has no such messages."
+
+	| end last |
+	end := (stop > start and: [ (source at: stop) = $: ])
+		       ifTrue: [ stop - 1 ]
+		       ifFalse: [ stop ].
+	(self isDefinition or: [ ((source at: start) between: $0 and: $9) not ]) ifTrue: [
+		^ { (self part: (self kindOfNameFrom: start to: end) from: start to: end) } ].
+	last := self endOfNumberFrom: start to: end.
+	last = end ifTrue: [ ^ { (self part: #number from: start to: end) } ].
+	^ {
+		  (self part: #number from: start to: last).
+		  (self part: (self kindOfNameFrom: last + 1 to: end) from: last + 1 to: end) }
+]
+
+{ #category : 'private' }
 SpoofCode >> placeOfMessage [
 	"In a Tonel file, the name of the class and two signs come before the message."
 
@@ -301,7 +335,7 @@ SpoofCode >> problems [
 
 	| found isAscii |
 	found := OrderedCollection new.
-	isAscii := self isAscii.
+	isAscii := self isAscii and: [ self unusualVariables isEmpty ].
 	checks do: [ :check |
 			(isAscii and: [ check needsOtherThanAscii ]) ifFalse: [
 				(check problemsIn: self) do: [ :each |
@@ -375,6 +409,27 @@ SpoofCode >> unusualNames [
 
 	self isAscii ifTrue: [ ^ #(  ) ].
 	^ self parts select: [ :each | (each kind == #name or: [ each kind == #sign ]) and: [ each isAscii not ] ]
+]
+
+{ #category : 'accessing' }
+SpoofCode >> unusualVariables [
+	"Answer the names of the variables that are not ASCII."
+
+	^ self variables reject: [ :each | each isAsciiString ]
+]
+
+{ #category : 'accessing' }
+SpoofCode >> variables [
+	"Answer the names of the variables that the code can use without declaring them."
+
+	^ variables := variables value
+]
+
+{ #category : 'accessing' }
+SpoofCode >> variables: aBlock [
+	"Take a block that answers the names, or a collection of them. The block runs when a check needs the names."
+
+	variables := aBlock
 ]
 
 { #category : 'accessing' }

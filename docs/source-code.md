@@ -24,8 +24,8 @@ Each check is a class. `without:` turns it off, `with:` turns it on.
 |---|---|---|
 | `SpoofReorderingCheck` | 5.1.6 | a line that is shown in another order, and an invisible character between the words of the code |
 | `SpoofLineEndCheck` | 1.2.1 | a character that ends a line for some editors and not for Pharo |
-| `SpoofNameCheck` | 5.1.1 | a name that looks like another one in the scope, or like `self` or `:=` |
-| `SpoofProfileCheck` | 5.1.3 | a character that is not for names |
+| `SpoofNameCheck` | 5.1.1 | a name that looks like another one in the scope, or like `self` or `:=`, or like a part of the number before it |
+| `SpoofProfileCheck` | 5.1.3 | a character that is not for names, and digits of two systems in a name or a number |
 | `SpoofChunkCheck` | 5.1.2 | a word in a name that mixes scripts and does not show it |
 | `SpoofInvisibleCheck` | 1.2.3 | an invisible character in a string, a symbol or a character |
 | `SpoofLiteralCheck` | 5.1.1 | two strings or characters that look alike |
@@ -39,6 +39,15 @@ code := SpoofCode on: 'l1 := ll'.
 code problems size. "0"
 code with: SpoofAsciiNameCheck.
 code problems size. "1"
+```
+
+Pharo ends a number at the first character that cannot be in it, and takes digits of
+all scripts. So `1e5` with a Cyrillic letter is a message to 1, and `1` with the Bengali
+digit four, which looks like 8, is 14. Both are told:
+
+```smalltalk
+(SpoofCode on: 'foo ^ 1' , 16r435 asCharacter asString , '5') problems first kind. "#lookAlikeNumber"
+(SpoofCode on: 'foo ^ 1' , 16r9EA asCharacter asString) problems first kind. "#mixedDigits"
 ```
 
 A text in Arabic or Hebrew is normal in a comment and in a string. The checks tell
@@ -65,8 +74,9 @@ of it only when it changes the order of something else.
 	asText.
 ```
 
-A name is compared with the classes, the globals and the messages of the image, and
-with the names of all the code in the report.
+A name is compared with the variables of its class, also those of the superclasses,
+with the classes, the globals and the messages of the image, and with the names of
+all the code in the report.
 
 ## In the browser
 
@@ -114,7 +124,8 @@ src/Foo/Foo.class.st:8: s{U+0435}lf: looks like the name self (lookAlikeName)
   not in UTF-8, when there is no file to check, and when an argument is wrong.
 
 The names are compared with those of the image that runs the command. Load the
-projects that yours needs into it, if you want their names too.
+projects that yours needs into it, if you want their names too. This also gives the
+variables of a superclass that is not in your files.
 
 ## In CI
 

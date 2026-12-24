@@ -26,6 +26,19 @@ SpoofICUTest >> defaultTimeLimit [
 ]
 
 { #category : 'tests' }
+SpoofICUTest >> testLevelWithAScriptThatIsNotRecommended [
+	"The digits U+09E6 and U+1040 have only the script Cakm in common. The random pairs seldom have such a name."
+
+	| case |
+	case := SpoofICUCase on:
+		        '0045 0070 0068 0065 006D 0065 0072 09E6 006E 004C 0061 0079 1040 0075 0074;0045 0070 0068 0065 006D 0065 0072 0430'.
+	self assert: (SpoofName on: case first) restrictionLevel equals: #minimallyRestrictive.
+	self assert: (case isExplained: #firstLevel -> #( 'moderatelyRestrictive' 'minimallyRestrictive' )).
+	self deny: (case isExplained: #secondLevel -> #( 'moderatelyRestrictive' 'minimallyRestrictive' )).
+	self deny: (case isExplained: #firstLevel -> #( 'minimallyRestrictive' 'moderatelyRestrictive' ))
+]
+
+{ #category : 'tests' }
 SpoofICUTest >> testSameAnswersAsICU [
 	"All in one test, so that the file is read once. The numbers go to the output, for the log of the run."
 

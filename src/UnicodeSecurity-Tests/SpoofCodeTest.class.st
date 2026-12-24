@@ -77,6 +77,17 @@ SpoofCodeTest >> testDefinition [
 ]
 
 { #category : 'tests - problems' }
+SpoofCodeTest >> testDigitsOfAnotherSystemInANumber [
+	"Pharo takes them. The Bengali digit four looks like 8, and 1 with it is 14."
+
+	self
+		assert: 'foo ^ 1{09EA}' problems: { (#mixedDigits -> 'U+09EA') };
+		assert: 'foo ^ 10{09EA}0' problems: { (#mixedDigits -> 'U+09EA') };
+		assert: 'foo ^ 1{0660}' problems: { (#mixedDigits -> 'U+0660') };
+		assert: 'foo ^ {09EA}' problems: { (#lookAlikeNumber -> 'U+09EA') }
+]
+
+{ #category : 'tests - problems' }
 SpoofCodeTest >> testEachCheckHasASection [
 
 	SpoofCodeCheck subclasses do: [ :each |
@@ -92,6 +103,20 @@ SpoofCodeTest >> testLiteralsThatLookAlike [
 	self assertQuiet: 'foo ^ #( $a ${00E1} $l $1 )'
 ]
 
+{ #category : 'tests - problems' }
+SpoofCodeTest >> testNameThatLooksLikeAPartOfANumber [
+	"Pharo sends a message to the number."
+
+	self
+		assert: 'foo ^ 1{0435}5' problems: { (#lookAlikeNumber -> '{U+0435}5') };
+		assert: 'foo ^ 2{0455}3' problems: { (#lookAlikeNumber -> '{U+0455}3') };
+		assert: 'foo ^ 9{0445}' problems: { (#lookAlikeNumber -> 'U+0445') };
+		assert: 'foo ^ 100{043E}' problems: { (#lookAlikeNumber -> 'U+043E') };
+		assert: 'foo ^ {0435}5 + 1{0435}5 + 2{0435}5' problems: { (#lookAlikeNumber -> '{U+0435}5') };
+		assertQuiet: 'foo ^ 1 {0435}5';
+		assertQuiet: 'foo ^ 5{043C}{0435}{0442}{0440}{043E}{0432}'
+]
+
 { #category : 'tests - quiet' }
 SpoofCodeTest >> testNamesInManyLanguages [
 
@@ -101,6 +126,22 @@ SpoofCodeTest >> testNamesInManyLanguages [
 		assertQuiet: 'delta ^ {0394}t * {03BB} + {03C0}';
 		assertQuiet: '{540D}{524D} ^ ''{30E1}{30BD}{30C3}{30C9}''';
 		assertQuiet: 'foo ^ ''{041F}{0440}{0438}{0432}{0435}{0442} World'''
+]
+
+{ #category : 'tests - parts' }
+SpoofCodeTest >> testNumbersEndWhereTheyEndInPharo [
+
+	self assert: '3factorial 16rFFg 1{0435}5 1{09EA} 2r1 10' parts: {
+			(#number -> '3').
+			(#name -> 'factorial').
+			(#number -> '16rFF').
+			(#name -> 'g').
+			(#number -> '1').
+			(#name -> (self source: '{0435}5')).
+			(#number -> (self source: '1{09EA}')).
+			(#number -> '2r1').
+
+			(#number -> '10') }
 ]
 
 { #category : 'tests - parts' }
@@ -203,4 +244,25 @@ SpoofCodeTest >> testTextOfACommentWithProblems [
 	| code |
 	code := SpoofCode on: (self source: 'First.{2028}Then {202E} more') origin: nil type: #comment.
 	self assert: (code problems collect: [ :each | each kind ]) equals: #( lineEnd reordering )
+]
+
+{ #category : 'tests - problems' }
+SpoofCodeTest >> testVariablesOfTheClass [
+	"Each of the two names can be the one that is not ASCII."
+
+	| code |
+	code := SpoofCode on: (self source: 'steal | s{0441}ope | ^ s{0441}ope').
+	code without: SpoofChunkCheck.
+	self assertEmpty: code problems.
+	code variables: #( 'scope' ).
+	self assert: (code problems collect: [ :each | each reason ]) equals: #( 'looks like the name scope' ).
+	code := SpoofCode on: 'steal | scope | scope := 1. ^ scope'.
+	self assertEmpty: code problems.
+	code variables: [ { (self source: 's{0441}ope') } ].
+	self assert: (code problems collect: [ :each | each reason ]) equals: #( 'looks like the name s{U+0441}ope' ).
+	code := SpoofCode on: (self source: 'get ^ s{0441}ope').
+	code
+		without: SpoofChunkCheck;
+		variables: { (self source: 's{0441}ope') }.
+	self assertEmpty: code problems
 ]

@@ -34,11 +34,24 @@ SpoofBenchmark >> bytesFrom: anObject [
 
 { #category : 'running' }
 SpoofBenchmark >> memory [
-	"Answer how many bytes the tables take, packed in the method and once they are read."
+	"Answer how many bytes the tables take: packed in the method, once they are read, and once somebody has asked for all look-alikes of a string."
 
+	| characters |
+	SpoofCharacters reset.
+	characters := SpoofCharacters current.
 	^ {
 		  (#packed -> SpoofData packed sizeInMemory).
-		  (#read -> (self bytesFrom: SpoofCharacters current)) }
+		  (#read -> (self bytesFrom: characters)).
+		  (#withLookAlikes -> (self bytesFrom: (characters
+				     pieces;
+				     yourself))) }
+]
+
+{ #category : 'measuring' }
+SpoofBenchmark >> millisecondsToRun: aBlock [
+
+	Smalltalk garbageCollect.
+	^ aBlock timeToRun asMilliSeconds
 ]
 
 { #category : 'accessing' }
@@ -64,4 +77,22 @@ SpoofBenchmark >> names: aSize [
 					 ifTrue: [ name , names size printString ]
 					 ifFalse: [ name ]) ].
 	^ names asArray
+]
+
+{ #category : 'running' }
+SpoofBenchmark >> times [
+	"Answer how long the main questions take, in milliseconds. The tables are read again first."
+
+	| names groups |
+	names := self names: 100000.
+	groups := SpoofNameGroups new.
+	SpoofCharacters reset.
+	^ {
+		  (#readTheTables -> (self millisecondsToRun: [ SpoofCharacters current ])).
+		  (#group100000Names -> (self millisecondsToRun: [
+				    groups
+					    addAll: names;
+					    lookAlikes ])).
+		  (#check100000Names -> (self millisecondsToRun: [ names do: [ :each | (SpoofName on: each) isSafe ] ])).
+		  (#checkAllCode -> (self millisecondsToRun: [ SpoofReport onImage problems ])) }
 ]

@@ -2,7 +2,7 @@
 I know which characters give which part of a skeleton: `confusables.txt` read from its end to its beginning. `SpoofCharacters` makes me when `SpoofLookAlikes` asks for me.
 
 ```smalltalk
-(SpoofCharacters current pieces at: 1 in: #( 97 )) size > 5. ""true""
+(SpoofCharacters current pieces at: 1 in: #( 97 )) size. ""5""
 ```
 
 Of the characters with the same target, the same scripts and the same answer to `isAllowed`, I keep one. The scripts of a look-alike do not depend on which one is taken.

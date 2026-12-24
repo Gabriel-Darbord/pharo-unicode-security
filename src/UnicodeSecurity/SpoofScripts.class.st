@@ -2,8 +2,8 @@
 I am a set of scripts, such as Latin and Cyrillic. The codes of ISO 15924 name them: `Latn`, `Cyrl`.
 
 ```smalltalk
-(SpoofScripts withCodes: #( Latn Cyrl )) longNames. ""#('Latin' 'Cyrillic')""
-(SpoofScripts withCodes: #( Hira )) augmented. ""SpoofScripts(Jpan Hira)""
+(SpoofScripts withCodes: #( Latn Cyrl )) longNames. ""#('Cyrillic' 'Latin')""
+(SpoofScripts withCodes: #( Hira )) augmented. ""SpoofScripts(Hira Jpan)""
 ```
 
 Section 5.1 of UTS #39 finds the scripts of a string with two operations. A character that several scripts use has a set with all of them, and `augmented` adds the writing systems that mix scripts, such as Jpan for the Japanese. The scripts of a string are what the sets of its characters have in common: `&`.

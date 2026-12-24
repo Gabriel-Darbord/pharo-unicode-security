@@ -5,8 +5,8 @@ I find the names that look alike among many names.
 | names |
 names := SpoofNameGroups new.
 names addAll: #( 'modern' 'modem' 'scope' 'rnodern' ).
-names lookAlikes. ""#(#('modern' 'rnodern'))""
-names lookAlikesOf: 'modern'. ""#('rnodern')""
+names lookAlikes. ""#(#('modern' 'modem' 'rnodern'))""
+names lookAlikesOf: 'modern'. ""#('modem' 'rnodern')""
 ```
 
 I keep the names in a dictionary, by their skeletons, so that no name is compared with another one. The time grows with the number of names, not with the number of pairs.

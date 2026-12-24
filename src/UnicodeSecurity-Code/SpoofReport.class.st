@@ -4,7 +4,7 @@ I check many sources: the packages of the image, or the Tonel files in a folder.
 A name is compared with the names in the image, and with the classes, variables and messages of all my sources.
 
 ```smalltalk
-(SpoofReport onPackage: 'Collections-Sequenceable') problems. ""#()""
+(SpoofReport onPackage: 'Kernel-CodeModel') problems. ""#()""
 (SpoofReport onImage) asText.
 (SpoofReport onDirectory: 'src' asFileReference) asText.
 ```
@@ -12,7 +12,7 @@ A name is compared with the names in the image, and with the classes, variables 
 A check can be turned off:
 
 ```smalltalk
-(SpoofReport onPackage: 'Collections-Sequenceable')
+(SpoofReport onPackage: 'Kernel-CodeModel')
 	without: SpoofTextCheck;
 	problems. ""#()""
 ```

@@ -1,0 +1,78 @@
+name: CI
+
+# Every push to main and every pull request runs this workflow, so its gate
+# always reports. changes.yml tells whether the tests read what the change
+# touches; when they do not, they are skipped. The tests include the official
+# files of Unicode and the whole range of code points. The jobs no merge waits
+# for run in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The command check-spoofing on this repository, from a stock image, as
+  # docs/source-code.md tells other projects to run it.
+  spoofing:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Check of its own code
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get Pharo 14
+        working-directory: ${{ runner.temp }}
+        run: curl -fsSL https://get.pharo.org/64/140+vm | bash
+      - name: Load the command
+        run: >
+          "$RUNNER_TEMP/pharo" "$RUNNER_TEMP/Pharo.image" eval --save
+          "Metacello new
+          baseline: 'UnicodeSecurity';
+          repository: 'tonel://$GITHUB_WORKSPACE/src';
+          load: 'Command'"
+      - name: Check the code
+        run: '"$RUNNER_TEMP/pharo" "$RUNNER_TEMP/Pharo.image" check-spoofing src'
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it reads. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, build, spoofing]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true

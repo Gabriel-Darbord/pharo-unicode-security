@@ -8,7 +8,7 @@ I load the packages of UnicodeSecurity. A group has what it needs from the other
 - `Inspector`: the pane that shows the hidden characters of a string. It adds two methods to `String`;
 - `default`: all of these;
 - `Generator`: the reader of the files of Unicode that writes the data of Core;
-- `Tests`: all of it, and the tests.
+- `Tests`: all of it, and the tests. The tests run an example with pharo-whatwg-url, so they load its package Core.
 
 ```smalltalk
 Metacello new
@@ -29,7 +29,9 @@ BaselineOfUnicodeSecurity >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
-			self bidi: spec.
+			self
+				bidi: spec;
+				whatwgUrl: spec.
 			spec
 				package: 'UnicodeSecurity' with: [
 						spec
@@ -41,8 +43,9 @@ BaselineOfUnicodeSecurity >> baseline: spec [
 				package: 'UnicodeSecurity-Inspector' with: [ spec requires: #( 'UnicodeSecurity-Code' ) ];
 				package: 'UnicodeSecurity-Generator' with: [ spec requires: #( 'UnicodeSecurity' ) ];
 				package: 'UnicodeSecurity-Tests' with: [
-				spec requires:
-					#( 'UnicodeSecurity-Generator' 'UnicodeSecurity-Critiques' 'UnicodeSecurity-Command' 'UnicodeSecurity-Inspector' ) ].
+					spec requires:
+						#( 'UnicodeSecurity-Generator' 'UnicodeSecurity-Critiques' 'UnicodeSecurity-Command' 'UnicodeSecurity-Inspector'
+						   'WhatwgUrl' ) ].
 			spec
 				group: 'Core' with: #( 'UnicodeSecurity' );
 				group: 'Code' with: #( 'UnicodeSecurity-Code' );
@@ -71,4 +74,14 @@ BaselineOfUnicodeSecurity >> resetCharacters [
 	"An image that has used an older version keeps the tables made from its data. Metacello sends this after it loads the package UnicodeSecurity."
 
 	self class environment at: #SpoofCharacters ifPresent: [ :charactersClass | charactersClass reset ]
+]
+
+{ #category : 'baselines' }
+BaselineOfUnicodeSecurity >> whatwgUrl: spec [
+	"Only the tests need it: they run the example for web addresses in the documentation."
+
+	spec baseline: 'WhatwgUrl' with: [
+			spec
+				repository: 'github://Gabriel-Darbord/pharo-whatwg-url:b22b59e779d974577918eb93209ddfa1d35f3584/src';
+				loads: #( 'Core' ) ]
 ]

@@ -14,12 +14,11 @@ Class {
 
 { #category : 'asserting' }
 SpoofCommandTest >> assert: someArguments status: aNumber lines: someLines [
-	"The path of the folder is left out of the lines."
+	"The path of the folder is left out of the lines. A context does not quit the image unless it is told to."
 
 	| context text |
 	context := ClapContext withAll: { SpoofCommand commandSpecification }.
 	context
-		doNotObeyExits;
 		arguments: #( 'check-spoofing' ) , someArguments;
 		execute.
 	text := context stdio stdout contents asByteArray utf8Decoded.

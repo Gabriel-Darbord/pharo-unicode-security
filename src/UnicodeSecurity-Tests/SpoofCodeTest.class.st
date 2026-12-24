@@ -60,8 +60,8 @@ SpoofCodeTest >> testCommentsInManyLanguages [
 { #category : 'tests - literals' }
 SpoofCodeTest >> testControlCharacters [
 
-	self assert: 'foo ^ ''Total{0005}size''' problems: { (#invisibleCharacter -> '{U+0005}') }.
-	self assert: 'foo {000C}^ 3' problems: { (#lineEnd -> '{U+000C}') }.
+	self assert: 'foo ^ ''Total{0005}size''' problems: { (#invisibleCharacter -> 'U+0005') }.
+	self assert: 'foo {000C}^ 3' problems: { (#lineEnd -> 'U+000C') }.
 	self assertQuiet: 'foo ^ ''a' , String tab , String crlf , 'b'''
 ]
 

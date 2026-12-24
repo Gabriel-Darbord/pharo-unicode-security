@@ -43,13 +43,13 @@ SpoofNameCheck >> problemsIn: aCode [
 	"Each name is told once, at its first place."
 
 	| suspects own seen |
-	suspects := aCode names , aCode signs reject: [ :each | each isAscii ].
+	suspects := aCode unusualNames.
 	suspects ifEmpty: [ ^ #(  ) ].
 	seen := Set new.
 	own := SpoofScope reservedWords.
 	aCode names do: [ :each | each isAscii ifTrue: [ own addName: each string ] ].
 	^ Array streamContents: [ :stream |
-			  (suspects sort: [ :a :b | a start <= b start ]) do: [ :part |
+			  suspects do: [ :part |
 					  | name |
 					  name := part string.
 					  (seen includes: name) ifFalse: [

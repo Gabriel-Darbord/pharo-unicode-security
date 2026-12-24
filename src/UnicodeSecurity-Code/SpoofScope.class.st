@@ -22,7 +22,8 @@ Class {
 		'characters',
 		'builder',
 		'names',
-		'hasImage'
+		'hasImage',
+		'asciiPrototypes'
 	],
 	#category : 'UnicodeSecurity-Code-Model',
 	#package : 'UnicodeSecurity-Code',
@@ -61,6 +62,14 @@ SpoofScope >> addName: aString [
 SpoofScope >> addNamesOf: aCode [
 
 	aCode names do: [ :each | self addName: each string ]
+]
+
+{ #category : 'private' }
+SpoofScope >> asciiPrototypes [
+	"Answer the characters that the skeleton of a name in ASCII can have."
+
+	^ asciiPrototypes ifNil: [
+		  asciiPrototypes := (33 to: 126) flatCollect: [ :each | builder skeletonOf: each asCharacter asString ] as: Set ]
 ]
 
 { #category : 'testing' }
@@ -109,8 +118,9 @@ SpoofScope >> nameLike: aString [
 
 { #category : 'private' }
 SpoofScope >> nameOfImageWithSkeleton: skeleton except: aString [
-	"There are many names in an image, and only a few names in the code that are not ASCII. So no table is made. The first character of the skeleton is enough to leave out most names."
+	"There are many names in an image, and only a few names in the code that are not ASCII. So no table is made. Most words of another alphabet have a letter that looks like none of ASCII, and need no search. For the others, the first character of the skeleton is enough to leave out most names."
 
+	(skeleton allSatisfy: [ :each | self asciiPrototypes includes: each ]) ifFalse: [ ^ nil ].
 	self imageNamesDo: [ :each |
 			((characters prototypeOf: each first asInteger) first = skeleton first and: [
 				 each ~= aString and: [ (builder skeletonOf: each) = skeleton ] ]) ifTrue: [ ^ each ] ].

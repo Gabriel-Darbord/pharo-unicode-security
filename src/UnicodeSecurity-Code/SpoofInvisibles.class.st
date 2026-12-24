@@ -46,6 +46,13 @@ SpoofInvisibles >> hasDirection [
 				                  (BidiMarkFinder on: string) unterminatedMarks isEmpty ] ]
 ]
 
+{ #category : 'testing' }
+SpoofInvisibles >> hasInvisibles [
+	"Answer whether the string has an invisible character, needed or not."
+
+	^ string anySatisfy: [ :each | self isInvisible: each asInteger ]
+]
+
 { #category : 'private' }
 SpoofInvisibles >> hasVariantAt: index [
 
@@ -59,11 +66,18 @@ SpoofInvisibles >> hasVariantAt: index [
 ]
 
 { #category : 'accessing' }
+SpoofInvisibles >> indexes [
+	"Answer the places of all invisible characters, also of those that the text needs."
+
+	^ (1 to: string size) select: [ :each | self isInvisible: (self pointAt: each) ]
+]
+
+{ #category : 'accessing' }
 SpoofInvisibles >> intervals [
 	"Answer the runs of invisible characters that the text does not need."
 
 	| index |
-	(string anySatisfy: [ :each | self isInvisible: each asInteger ]) ifFalse: [ ^ #(  ) ].
+	self hasInvisibles ifFalse: [ ^ #(  ) ].
 	index := 1.
 	^ Array streamContents: [ :stream |
 			  [ index <= string size ] whileTrue: [
@@ -192,6 +206,15 @@ SpoofInvisibles >> joinsEmojiAt: index [
 		           ifTrue: [ 2 ]
 		           ifFalse: [ 1 ]).
 	^ (self pointAt: index) = 16r200D and: [ (self isSignAt: before) and: [ self isSignAt: index + 1 ] ]
+]
+
+{ #category : 'accessing' }
+SpoofInvisibles >> nameAt: index [
+	"Answer a short name of Unicode, such as RLO or ZWSP, or the code point when there is none."
+
+	| point |
+	point := self pointAt: index.
+	^ (BidiMark index: index codePoint: point type: (BidiCharacters current typeOf: point)) name asString
 ]
 
 { #category : 'private' }

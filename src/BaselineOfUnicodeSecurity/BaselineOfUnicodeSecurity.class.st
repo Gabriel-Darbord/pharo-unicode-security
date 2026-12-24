@@ -1,11 +1,14 @@
 "
-I load the packages of UnicodeSecurity.
+I load the packages of UnicodeSecurity. A group has what it needs from the other groups.
 
 - `Core`: the tables, skeletons, strings that look alike and safe names. It needs the package Core of pharo-bidi, and adds no method to a class of Pharo;
-- `Code`: Core, and the checks of source code. It needs the package Code of pharo-bidi;
-- `Generator`: Core, and the reader of the files of Unicode that writes the data of Core;
-- `Tests`: all of it, and the tests;
-- `default`: Core and Code.
+- `Code`: the checks of source code, and the reports. It needs the package Code of pharo-bidi;
+- `Critiques`: the rules that show the problems in the browser;
+- `Command`: the command `check-spoofing`, for the checks of a project before a merge;
+- `Inspector`: the pane that shows the hidden characters of a string. It adds two methods to `String`;
+- `default`: all of these;
+- `Generator`: the reader of the files of Unicode that writes the data of Core;
+- `Tests`: all of it, and the tests.
 
 ```smalltalk
 Metacello new
@@ -33,14 +36,22 @@ BaselineOfUnicodeSecurity >> baseline: spec [
 							requires: #( 'Bidi' );
 							postLoadDoIt: #resetCharacters ];
 				package: 'UnicodeSecurity-Code' with: [ spec requires: #( 'UnicodeSecurity' 'BidiCode' ) ];
+				package: 'UnicodeSecurity-Critiques' with: [ spec requires: #( 'UnicodeSecurity-Code' ) ];
+				package: 'UnicodeSecurity-Command' with: [ spec requires: #( 'UnicodeSecurity-Code' ) ];
+				package: 'UnicodeSecurity-Inspector' with: [ spec requires: #( 'UnicodeSecurity-Code' ) ];
 				package: 'UnicodeSecurity-Generator' with: [ spec requires: #( 'UnicodeSecurity' ) ];
-				package: 'UnicodeSecurity-Tests' with: [ spec requires: #( 'UnicodeSecurity-Generator' 'UnicodeSecurity-Code' ) ].
+				package: 'UnicodeSecurity-Tests' with: [
+				spec requires:
+					#( 'UnicodeSecurity-Generator' 'UnicodeSecurity-Critiques' 'UnicodeSecurity-Command' 'UnicodeSecurity-Inspector' ) ].
 			spec
 				group: 'Core' with: #( 'UnicodeSecurity' );
 				group: 'Code' with: #( 'UnicodeSecurity-Code' );
+				group: 'Critiques' with: #( 'UnicodeSecurity-Critiques' );
+				group: 'Command' with: #( 'UnicodeSecurity-Command' );
+				group: 'Inspector' with: #( 'UnicodeSecurity-Inspector' );
 				group: 'Generator' with: #( 'UnicodeSecurity-Generator' );
 				group: 'Tests' with: #( 'UnicodeSecurity-Tests' );
-				group: 'default' with: #( 'Core' 'Code' ) ]
+				group: 'default' with: #( 'Core' 'Code' 'Critiques' 'Command' 'Inspector' ) ]
 ]
 
 { #category : 'baselines' }

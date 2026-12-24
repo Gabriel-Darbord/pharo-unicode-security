@@ -21,15 +21,21 @@ Class {
 	#tag : 'Model'
 }
 
+{ #category : 'testing' }
+SpoofCodeProblem class >> isVisible: aCharacter [
+
+	^ aCharacter asInteger between: 32 and: 126
+]
+
 { #category : 'converting' }
 SpoofCodeProblem class >> visible: aString [
 	"Answer the string with the code points of the characters that are not ASCII. The end of a long string is left out."
 
-	aString size = 1 ifTrue: [
-		aString isAsciiString ifFalse: [ ^ 'U+' , (aString first asInteger printPaddedWith: $0 to: 4 base: 16) ] ].
+	(aString size = 1 and: [ (self isVisible: aString first) not ]) ifTrue: [
+		^ 'U+' , (aString first asInteger printPaddedWith: $0 to: 4 base: 16) ].
 	^ String streamContents: [ :stream |
 			  (aString first: (aString size min: 40)) do: [ :each |
-					  (each asInteger between: 32 and: 126)
+					  (self isVisible: each)
 						  ifTrue: [ stream nextPut: each ]
 						  ifFalse: [
 								  stream nextPutAll: '{U+'.

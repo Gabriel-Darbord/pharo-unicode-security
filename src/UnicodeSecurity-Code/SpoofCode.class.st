@@ -103,6 +103,15 @@ SpoofCode >> comments [
 	^ self parts select: [ :each | each kind == #comment ]
 ]
 
+{ #category : 'accessing' }
+SpoofCode >> declaredNames [
+	"Answer the names that other sources can use: all names of a definition, and the message of a method."
+
+	self isComment ifTrue: [ ^ #(  ) ].
+	self isDefinition ifTrue: [ ^ self names collect: [ :each | each string ] ].
+	^ self messageNames
+]
+
 { #category : 'initialization' }
 SpoofCode >> initialize [
 
@@ -121,6 +130,18 @@ SpoofCode >> isAscii [
 SpoofCode >> isComment [
 
 	^ type == #comment
+]
+
+{ #category : 'testing' }
+SpoofCode >> isDefinition [
+
+	^ type == #definition
+]
+
+{ #category : 'testing' }
+SpoofCode >> isKeyword: aPart [
+
+	^ aPart stop < source size and: [ (source at: aPart stop + 1) = $: ]
 ]
 
 { #category : 'private' }
@@ -180,6 +201,22 @@ SpoofCode >> literals [
 	"Answer the strings and the characters."
 
 	^ self parts select: [ :each | each isLiteral ]
+]
+
+{ #category : 'private' }
+SpoofCode >> messageNames [
+	"Answer the first name, or the keywords of the first line."
+
+	| first part |
+	first := self placeOfMessage.
+	part := self parts at: first ifAbsent: [ ^ #(  ) ].
+	part kind == #name ifFalse: [ ^ #(  ) ].
+	(self isKeyword: part) ifFalse: [ ^ { part string } ].
+	^ Array streamContents: [ :stream |
+			  first to: self parts size by: 2 do: [ :index |
+					  part := self parts at: index.
+					  (part kind == #name and: [ self isKeyword: part ]) ifFalse: [ ^ stream contents ].
+					  stream nextPut: part string ] ]
 ]
 
 { #category : 'private' }
@@ -250,6 +287,14 @@ SpoofCode >> parts [
 				           ifFalse: [ self collectParts ] ]
 ]
 
+{ #category : 'private' }
+SpoofCode >> placeOfMessage [
+	"In a Tonel file, the name of the class and two signs come before the message."
+
+	type == #tonelMethod ifFalse: [ ^ 1 ].
+	^ (self parts findFirst: [ :each | each kind == #sign and: [ (source at: each start) = $> ] ]) + 2
+]
+
 { #category : 'accessing' }
 SpoofCode >> problems [
 	"Answer the problems in the order of the source. Of two checks that name the same characters, the first one is told."
@@ -268,7 +313,7 @@ SpoofCode >> problems [
 SpoofCode >> scannedSource [
 	"The strings of a definition are names. With spaces for the quotes, the scanner takes them for names."
 
-	^ type == #definition
+	^ self isDefinition
 		  ifTrue: [ source copyReplaceAll: '''' with: ' ' ]
 		  ifFalse: [ source ]
 ]
@@ -322,6 +367,14 @@ SpoofCode >> textFrom: first to: last [
 		  in: source
 		  from: first start + 1
 		  to: stop
+]
+
+{ #category : 'accessing' }
+SpoofCode >> unusualNames [
+	"Answer the names and the signs that are not ASCII, in the order of the source."
+
+	self isAscii ifTrue: [ ^ #(  ) ].
+	^ self parts select: [ :each | (each kind == #name or: [ each kind == #sign ]) and: [ each isAscii not ] ]
 ]
 
 { #category : 'accessing' }

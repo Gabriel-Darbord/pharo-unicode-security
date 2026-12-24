@@ -23,6 +23,13 @@ SpoofCommentEndCheck class >> section [
 	^ '5.1.5'
 ]
 
+{ #category : 'testing' }
+SpoofCommentEndCheck >> canHaveQuotes: aCode [
+	"This is fast, and leaves out most sources."
+
+	^ aCode isAscii not or: [ aCode source includesSubstring: '''''' ]
+]
+
 { #category : 'private' }
 SpoofCommentEndCheck >> formOf: aCharacter [
 
@@ -72,7 +79,7 @@ SpoofCommentEndCheck >> needsOtherThanAscii [
 SpoofCommentEndCheck >> problemsIn: aCode [
 	"The comment of a class has no code after it."
 
-	aCode isComment ifTrue: [ ^ #(  ) ].
+	(aCode isComment or: [ (self canHaveQuotes: aCode) not ]) ifTrue: [ ^ #(  ) ].
 	^ aCode comments flatCollect: [ :part | self problemsOf: part in: aCode ]
 ]
 

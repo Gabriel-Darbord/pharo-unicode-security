@@ -4,6 +4,9 @@ I compare what `SpoofCharacters` answers with the files of Unicode: every line o
 Class {
 	#name : 'SpoofDataTest',
 	#superclass : 'TestCase',
+	#instVars : [
+		'characters'
+	],
 	#category : 'UnicodeSecurity-Tests-Tests',
 	#package : 'UnicodeSecurity-Tests',
 	#tag : 'Tests'
@@ -36,7 +39,14 @@ SpoofDataTest >> assertFlag: aProperty in: path equals: aBlock [
 { #category : 'accessing' }
 SpoofDataTest >> characters [
 
-	^ SpoofCharacters current
+	^ characters ifNil: [ SpoofCharacters current ]
+]
+
+{ #category : 'accessing' }
+SpoofDataTest >> characters: someCharacters [
+	"Check other tables, such as the ones with a planted fault."
+
+	characters := someCharacters
 ]
 
 { #category : 'accessing' }

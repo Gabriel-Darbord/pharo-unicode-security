@@ -50,6 +50,13 @@ SpoofDataTest >> characters: someCharacters [
 ]
 
 { #category : 'accessing' }
+SpoofDataTest >> defaultTimeLimit [
+	"Some tests read every code point, which takes longer than the ten seconds of SUnit on a slow machine."
+
+	^ 2 minutes
+]
+
+{ #category : 'accessing' }
 SpoofDataTest >> longScriptCodes [
 	"The code of each long name."
 

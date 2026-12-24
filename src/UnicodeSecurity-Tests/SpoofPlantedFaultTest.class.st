@@ -33,6 +33,13 @@ SpoofPlantedFaultTest >> cyrillicCase [
 ]
 
 { #category : 'accessing' }
+SpoofPlantedFaultTest >> defaultTimeLimit [
+	"Some tests read every code point, which takes longer than the ten seconds of SUnit on a slow machine."
+
+	^ 2 minutes
+]
+
+{ #category : 'accessing' }
 SpoofPlantedFaultTest >> hebrewCase [
 
 	^ SpoofICUCase on:

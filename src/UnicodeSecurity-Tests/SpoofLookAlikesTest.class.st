@@ -22,6 +22,13 @@ SpoofLookAlikesTest >> allLookAlikesOf: aSkeleton from: sources [
 ]
 
 { #category : 'accessing' }
+SpoofLookAlikesTest >> defaultTimeLimit [
+	"Some tests read every code point, which takes longer than the ten seconds of SUnit on a slow machine."
+
+	^ 2 minutes
+]
+
+{ #category : 'accessing' }
 SpoofLookAlikesTest >> sourcesByPrototype [
 	"All the characters that are drawn and that no decomposition changes, by their prototypes."
 

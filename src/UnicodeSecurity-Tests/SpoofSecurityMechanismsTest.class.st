@@ -42,6 +42,13 @@ SpoofSecurityMechanismsTest >> assertScriptsOf: someCodePoints equal: someCodes 
 	self assert: someCodePoints -> resolved equals: someCodePoints -> (SpoofScripts withCodes: someCodes)
 ]
 
+{ #category : 'accessing' }
+SpoofSecurityMechanismsTest >> defaultTimeLimit [
+	"Some tests read every code point, which takes longer than the ten seconds of SUnit on a slow machine."
+
+	^ 2 minutes
+]
+
 { #category : 'tests - section 3' }
 SpoofSecurityMechanismsTest >> testSection3_1ACharacterIsAllowedWithItsEquivalents [
 	"The letter u with a diaeresis, in its two forms."

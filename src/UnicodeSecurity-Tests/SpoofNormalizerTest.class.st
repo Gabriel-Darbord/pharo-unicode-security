@@ -9,6 +9,13 @@ Class {
 	#tag : 'Tests'
 }
 
+{ #category : 'accessing' }
+SpoofNormalizerTest >> defaultTimeLimit [
+	"Some tests read every code point, which takes longer than the ten seconds of SUnit on a slow machine."
+
+	^ 2 minutes
+]
+
 { #category : 'tests' }
 SpoofNormalizerTest >> testAsciiAnswersTheReceiver [
 

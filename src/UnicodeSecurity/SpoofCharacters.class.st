@@ -31,7 +31,8 @@ Class {
 		'prototypes',
 		'decompositions',
 		'compositions',
-		'intentionalPairs'
+		'intentionalPairs',
+		'pieces'
 	],
 	#classVars : [
 		'CompositionExclusionFlag',
@@ -198,6 +199,12 @@ SpoofCharacters >> decompositionOf: aCodePoint do: aBlock [
 	decompositions at: aCodePoint do: aBlock
 ]
 
+{ #category : 'enumerating' }
+SpoofCharacters >> decompositionsDo: aBlock [
+
+	decompositions keysAndValuesDo: aBlock
+]
+
 { #category : 'accessing' }
 SpoofCharacters >> digitValueOf: aCodePoint [
 	"Answer nil when the character is not a decimal digit."
@@ -271,12 +278,23 @@ SpoofCharacters >> isIntentional: aCodePoint with: anotherCodePoint [
 ]
 
 { #category : 'testing' }
+SpoofCharacters >> isMark: aCodePoint [
+	"Answer whether the character combines with the one before."
+
+	^ #( Mn Mc Me ) includes: (self generalCategoryOf: aCodePoint)
+]
+
+{ #category : 'testing' }
 SpoofCharacters >> isNonspacingMark: aCodePoint [
 	"Answer whether the character is drawn over the one before."
 
-	| category |
-	category := self generalCategoryOf: aCodePoint.
-	^ category == #Mn or: [ category == #Me ]
+	^ #( Mn Me ) includes: (self generalCategoryOf: aCodePoint)
+]
+
+{ #category : 'testing' }
+SpoofCharacters >> isSingleScript: aString [
+
+	^ (self resolvedScriptsOf: aString) isNotEmpty
 ]
 
 { #category : 'testing' }
@@ -297,6 +315,13 @@ SpoofCharacters >> joiningTypeOf: aCodePoint [
 SpoofCharacters >> keyOf: aCodePoint with: anotherCodePoint [
 
 	^ (aCodePoint bitShift: 21) + anotherCodePoint
+]
+
+{ #category : 'accessing' }
+SpoofCharacters >> pieces [
+	"They take some memory, so they are made when a search for look-alikes needs them."
+
+	^ pieces ifNil: [ pieces := SpoofPieces on: self ]
 ]
 
 { #category : 'mapping' }
@@ -361,6 +386,15 @@ SpoofCharacters >> recordOf: aCodePoint [
 
 	aCodePoint > 16r10FFFF ifTrue: [ ^ self recordOf: 16r10FFFF ].
 	^ recordIndices at: (blockStarts at: (aCodePoint bitShift: -6) + 1) + (aCodePoint bitAnd: 63) + 1
+]
+
+{ #category : 'accessing' }
+SpoofCharacters >> resolvedScriptsOf: aString [
+	"Answer the resolved script set of section 5.1 of UTS #39: the scripts that all the characters have in common. It is empty when the string mixes scripts."
+
+	| mask |
+	mask := aString inject: -1 into: [ :sum :each | sum bitAnd: (self augmentedScriptsOf: each asInteger) mask ].
+	^ SpoofScripts mask: mask
 ]
 
 { #category : 'initialization' }

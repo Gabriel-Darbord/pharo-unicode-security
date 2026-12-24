@@ -168,6 +168,12 @@ SpoofScripts >> isEmpty [
 	^ mask = 0
 ]
 
+{ #category : 'testing' }
+SpoofScripts >> isNotEmpty [
+
+	^ mask ~= 0
+]
+
 { #category : 'accessing' }
 SpoofScripts >> longNames [
 

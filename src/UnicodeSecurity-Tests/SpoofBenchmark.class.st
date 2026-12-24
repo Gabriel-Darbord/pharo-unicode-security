@@ -40,3 +40,28 @@ SpoofBenchmark >> memory [
 		  (#packed -> SpoofData packed sizeInMemory).
 		  (#read -> (self bytesFrom: SpoofCharacters current)) }
 ]
+
+{ #category : 'accessing' }
+SpoofBenchmark >> names: aSize [
+	"Answer different names, always the same ones: the selectors of the image, with some letters replaced by look-alikes from Greek and Cyrillic. A number at the end makes a name that comes twice different."
+
+	| random selectors names replacements |
+	random := Random seed: 39.
+	selectors := (Symbol selectorTable asArray select: [ :each | each isNotNil ] thenCollect: [ :each | each asString ]) sort.
+	replacements := Dictionary newFrom:
+		                (#( $a 16r430 $c 16r441 $e 16r435 $o 16r3BF $p 16r440 $x 16r445 ) pairsCollect: [ :letter :code |
+			                 letter -> code asCharacter ]).
+	names := OrderedCollection new: aSize.
+	names addAll: (selectors first: (selectors size min: aSize // 2)).
+	names := names asSet.
+	[ names size < aSize ] whileTrue: [
+			| name |
+			name := (selectors atRandom: random) collect: [ :each |
+					        (random nextInteger: 4) = 1
+						        ifTrue: [ replacements at: each ifAbsent: [ each ] ]
+						        ifFalse: [ each ] ].
+			names add: ((names includes: name)
+					 ifTrue: [ name , names size printString ]
+					 ifFalse: [ name ]) ].
+	^ names asArray
+]

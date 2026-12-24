@@ -37,7 +37,7 @@ SpoofVariables >> addDefinition: aCode [
 
 	self
 		propertiesIn: aCode
-		do: [ :properties | properties at: #name ifPresent: [ :name | definitions at: name asString put: properties ] ]
+		do: [ :properties | (self namesAt: #name in: properties) do: [ :name | definitions at: name asString put: properties ] ]
 ]
 
 { #category : 'private' }
@@ -60,6 +60,18 @@ SpoofVariables >> initialize [
 	definitions := Dictionary new
 ]
 
+{ #category : 'private' }
+SpoofVariables >> namesAt: aKey in: properties [
+	"A file can be wrong. A name alone is a list of one, and what is no name is left out."
+
+	| value |
+	value := properties at: aKey ifAbsent: [ ^ #(  ) ].
+	value isString ifTrue: [ ^ { value } ].
+	^ value isArray
+		  ifTrue: [ value select: [ :each | each isString ] ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'accessing' }
 SpoofVariables >> ofClassNamed: aString [
 	"Answer the names of the variables of the class, on both sides, with those of its superclasses, traits and pools."
@@ -76,7 +88,9 @@ SpoofVariables >> ofCode: aCode [
 
 	aCode isDefinition ifFalse: [
 		^ self ofClassNamed: (aCode source substrings ifEmpty: [ '' ] ifNotEmpty: [ :words | words first ]) ].
-	self propertiesIn: aCode do: [ :properties | ^ self ofClassNamed: (properties at: #name ifAbsent: [ '' ]) asString ].
+	self
+		propertiesIn: aCode
+		do: [ :properties | (self namesAt: #name in: properties) do: [ :name | ^ self ofClassNamed: name asString ] ].
 	^ #(  )
 ]
 
@@ -85,9 +99,8 @@ SpoofVariables >> parentsIn: properties [
 	"The traits are an expression, such as TFirst + TSecond. Its other words name no class."
 
 	| traits |
-	traits := (properties at: #traits ifAbsent: [ '' ]) asString substrings: ' +-{}()#'.
-	^ { (properties at: #superclass ifAbsent: [ '' ]) asString } , traits
-	  , ((properties at: #pools ifAbsent: [ #(  ) ]) collect: [ :each | each asString ])
+	traits := (self namesAt: #traits in: properties) flatCollect: [ :each | each substrings: ' +-{}()#' ].
+	^ (self namesAt: #superclass in: properties) , traits , (self namesAt: #pools in: properties)
 ]
 
 { #category : 'private' }
@@ -107,7 +120,7 @@ SpoofVariables >> variablesIn: properties [
 	"A slot is written as its name, or as an expression such as #title => ObservableSlot."
 
 	^ #( instVars classVars classInstVars ) flatCollect: [ :key |
-		  (properties at: key ifAbsent: [ #(  ) ]) collect: [ :each | (each asString withoutPrefix: '#') copyUpTo: Character space ] ]
+		  (self namesAt: key in: properties) collect: [ :each | (each withoutPrefix: '#') copyUpTo: Character space ] ]
 ]
 
 { #category : 'private' }

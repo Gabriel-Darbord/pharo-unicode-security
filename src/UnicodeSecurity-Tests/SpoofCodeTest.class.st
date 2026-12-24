@@ -145,6 +145,27 @@ SpoofCodeTest >> testNumbersEndWhereTheyEndInPharo [
 ]
 
 { #category : 'tests - parts' }
+SpoofCodeTest >> testNumbersThatAreWrong [
+	"The parser of Pharo fails when a number has a radix and an exponent, and no digits between them."
+
+	self assert: '2re3 8re2 3rs1 3rd2 3rq2 1r0 2r 1_' parts: {
+			(#number -> '2r').
+			(#name -> 'e3').
+			(#number -> '8r').
+			(#name -> 'e2').
+			(#number -> '3r').
+			(#name -> 's1').
+			(#number -> '3r').
+			(#name -> 'd2').
+			(#number -> '3r').
+			(#name -> 'q2').
+			(#number -> '1').
+			(#name -> 'r0').
+			(#number -> '2r').
+			(#number -> '1_') }
+]
+
+{ #category : 'tests - parts' }
 SpoofCodeTest >> testParts [
 
 	self assert: 'at: i "a ''b''" ^ #x: , ''it''''s'' , $" , 16rFF' parts: {

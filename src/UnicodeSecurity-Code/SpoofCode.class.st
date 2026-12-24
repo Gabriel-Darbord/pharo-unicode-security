@@ -118,12 +118,12 @@ SpoofCode >> declaredNames [
 
 { #category : 'private' }
 SpoofCode >> endOfNumberFrom: start to: stop [
-	"Ask the parser of Pharo, which knows the radix, the exponent, and the digits of all scripts. When the number is wrong, it stops at the wrong character."
+	"Ask the parser of Pharo, which knows the radix, the exponent, and the digits of all scripts. When the number is wrong, leave at the wrong character: the parser would go on without a number, and fail in 2re3."
 
 	| stream |
 	stream := (source copyFrom: start to: stop) readStream.
-	NumberParser parse: stream onError: [ :message |  ].
-	^ start - 1 + (stream position max: 1)
+	NumberParser parse: stream onError: [ :message | ^ start - 1 + (stream position max: 1) ].
+	^ start - 1 + stream position
 ]
 
 { #category : 'initialization' }

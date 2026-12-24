@@ -59,6 +59,34 @@ SpoofVariablesTest >> testDefinitionsThatAreNoClass [
 ]
 
 { #category : 'tests' }
+SpoofVariablesTest >> testDefinitionsWithWrongNames [
+
+	#( 'nil' '5' '{ #a : 1 }' '[ @2 ]' ) do: [ :name |
+			| code |
+			code := SpoofCode
+				        on: ('Class { #name : <1s>, #instVars : [ ''first'' ] }' expandMacrosWith: name)
+				        origin: nil
+				        type: #definition.
+			self assertEmpty: (SpoofVariables new
+					 addDefinition: code;
+					 ofCode: code) ]
+]
+
+{ #category : 'tests' }
+SpoofVariablesTest >> testDefinitionsWithWrongValues [
+	"A name alone is a list of one. The last list has itself inside."
+
+	#( '''first''' #( 'first' ) 'nil' #(  ) '5' #(  ) '{ #a : 1 }' #(  ) '[ nil, 5, ''first'', [ ''second'' ] ]'
+	   #( 'first' ) '[ ''first'', @2 ]' #( 'first' ) ) pairsDo: [ :value :names |
+			#( instVars classVars classInstVars superclass traits pools ) do: [ :key |
+					| variables |
+					variables := self variablesFrom: {
+							             ('Class { #name : ''ZqxFoo'', #<1s> : <2s> }' expandMacrosWith: key with: value).
+							             'Class { #name : ''first'', #classVars : [ ''first'' ] }' }.
+					self assertCollection: (variables ofClassNamed: 'ZqxFoo') hasSameElements: names ] ]
+]
+
+{ #category : 'tests' }
 SpoofVariablesTest >> testSuperclassThatIsItself [
 	"Two wrong files must not make an endless loop."
 

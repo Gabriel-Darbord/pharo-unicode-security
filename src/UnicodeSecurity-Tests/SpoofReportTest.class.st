@@ -255,3 +255,26 @@ Baz >> bar [
 		assert: ((self linesOf: self report) select: [ :each | each beginsWith: 'src/Foo/Ba' ])
 		equals: #( 'src/Foo/Bar.class.st:9: cope: looks like the name {U+0441}{U+043E}{U+0440}{U+0435} (lookAlikeName)' )
 ]
+
+{ #category : 'tests' }
+SpoofReportTest >> testWrongFilesDoNotHideTheOthers [
+	"The first file has a number that is wrong, and the second a value that is no list."
+
+	self
+		file: 'Foo/A.class.st' contents: 'A >> bar [
+	"caf{00E9}"
+	^ 2re3
+]';
+		file: 'Foo/B.class.st' contents: 'Class {
+	#name : ''B'',
+	#superclass : ''Object'',
+	#instVars : 5,
+	#pools : nil
+}';
+		file: 'Foo/Foo.class.st' contents: 'Foo >> bar [
+	^ s{0435}lf
+]'.
+	self
+		assert: ((self linesOf: self report) select: [ :each | each beginsWith: 'src/Foo' ])
+		equals: #( 'src/Foo/Foo.class.st:2: s{U+0435}lf: looks like the name self (lookAlikeName)' )
+]

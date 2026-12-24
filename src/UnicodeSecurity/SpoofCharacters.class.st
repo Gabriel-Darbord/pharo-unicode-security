@@ -278,6 +278,12 @@ SpoofCharacters >> isIntentional: aCodePoint with: anotherCodePoint [
 ]
 
 { #category : 'testing' }
+SpoofCharacters >> isLetter: aCodePoint [
+
+	^ #( Lu Ll Lt Lm Lo ) includes: (self generalCategoryOf: aCodePoint)
+]
+
+{ #category : 'testing' }
 SpoofCharacters >> isMark: aCodePoint [
 	"Answer whether the character combines with the one before."
 
